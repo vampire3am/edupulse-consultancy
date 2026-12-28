@@ -297,6 +297,37 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
   }
 }
 
+function extractOgImageFromHtml(html: string): string | undefined {
+  const ogMatch =
+    html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["'](https?:\/\/[^"']+)["']/i) ||
+    html.match(/<meta[^>]+content=["'](https?:\/\/[^"']+)["'][^>]+property=["']og:image["']/i) ||
+    html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["'](https?:\/\/[^"']+)["']/i) ||
+    html.match(/<meta[^>]+content=["'](https?:\/\/[^"']+)["'][^>]+name=["']twitter:image["']/i);
+  return ogMatch?.[1];
+}
+
+async function fetchOgImage(url: string): Promise<string | undefined> {
+  try {
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; EduPulseBot/1.0)',
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return undefined;
+    const html = await res.text();
+    const img = extractOgImageFromHtml(html.slice(0, 45000));
+    if (img && !img.includes('googleusercontent.com/img/')) {
+      return img;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function fetchAllRssFeeds(): Promise<{
   rawItems: RawRssItem[];
   sourcesStatus: SourceStatus[];
@@ -330,6 +361,18 @@ export async function fetchAllRssFeeds(): Promise<{
 
   rawItems.sort(
     (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
+  );
+
+  // Enrich top direct-link items missing an RSS image with real og:image from the source page
+  const ogCandidates = rawItems
+    .filter((i) => !i.imageUrl && !i.link.includes('news.google.com'))
+    .slice(0, 18);
+
+  await Promise.all(
+    ogCandidates.map(async (item) => {
+      const og = await fetchOgImage(item.link);
+      if (og) item.imageUrl = og;
+    })
   );
 
   return { rawItems, sourcesStatus };
