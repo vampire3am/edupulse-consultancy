@@ -11,8 +11,8 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
-          Loading EduPulse Radar...
+        <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] text-sm text-stone-500">
+          Loading AECS News...
         </div>
       }
     >

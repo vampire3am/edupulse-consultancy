@@ -195,18 +195,25 @@ export default function NewsDashboard({
       <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#FAF9F6]/90 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-3 py-3.5 sm:py-4">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2.5">
-                <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-stone-900">
-                  EduPulse
-                </h1>
-                <span className="hidden sm:inline-block rounded-full border border-stone-300 bg-white px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-stone-600">
-                  Consultancy Dispatch
-                </span>
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="/aecs-logo.jpg"
+                alt="AECS Logo"
+                className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full border border-stone-200 bg-white object-contain p-0.5 shadow-2xs"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2.5">
+                  <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-stone-900">
+                    AECS News
+                  </h1>
+                  <span className="hidden sm:inline-block rounded-full border border-stone-300 bg-white px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-stone-600">
+                    Abroad Education Consultancy
+                  </span>
+                </div>
+                <p className="truncate text-xs text-stone-500">
+                  12 study markets • IELTS, PTE &amp; Duolingo • Last 72h only
+                </p>
               </div>
-              <p className="truncate text-xs text-stone-500">
-                12 study markets • IELTS, PTE &amp; Duolingo • Last 72h only
-              </p>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">

@@ -19,9 +19,9 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: 'EduPulse — Higher Education & Immigration Dispatch for Consultancies',
+  title: 'AECS News — Higher Education & Immigration Dispatch',
   description:
-    'Live, minimalist higher-education, visa, intake, and standardized test intelligence aggregated every minute for education consultancies.',
+    'Live higher education, visa, intake, and standardized test intelligence for Abroad Education Consultancy Services (AECS).',
 };
 
 export default function RootLayout({
