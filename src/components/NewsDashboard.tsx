@@ -16,11 +16,17 @@ import { CategoryTag, CountryTag, FeedResponse, NewsItem } from '@/lib/types';
 const COUNTRIES: ('All' | CountryTag)[] = [
   'All',
   'Australia',
-  'USA',
   'UK',
   'Canada',
-  'Europe',
-  'Asia',
+  'USA',
+  'Germany',
+  'Finland',
+  'Hungary',
+  'Malta',
+  'Cyprus',
+  'Japan',
+  'South Korea',
+  'New Zealand',
   'Global',
 ];
 
@@ -33,7 +39,7 @@ const CATEGORIES: ('All' | CategoryTag)[] = [
   'Policy & Market',
 ];
 
-const QUICK_WATCHLIST = ['IELTS', 'PTE', 'Duolingo', 'Visa', 'Intake', 'Scholarship'];
+const QUICK_WATCHLIST = ['IELTS', 'PTE', 'Duolingo', 'Visa', 'Scholarship', 'Intake'];
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80';
 
@@ -199,7 +205,7 @@ export default function NewsDashboard({
                 </span>
               </div>
               <p className="truncate text-xs text-stone-500">
-                Higher education, visa &amp; test intelligence
+                12 study markets • IELTS, PTE &amp; Duolingo • Last 72h only
               </p>
             </div>
 

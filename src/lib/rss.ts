@@ -10,6 +10,8 @@ import {
   UrgencyLevel,
 } from './types';
 
+const MAX_AGE_MS = 72 * 60 * 60 * 1000; // Strict 3-day (72-hour) freshness window
+
 const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
@@ -21,10 +23,6 @@ const EDITORIAL_FALLBACK_IMAGES: Record<CountryTag, string[]> = {
     'https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1200&q=80',
   ],
-  USA: [
-    'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80',
-    'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80',
-  ],
   UK: [
     'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1526129318478-62ed807ebdf9?auto=format&fit=crop&w=1200&q=80',
@@ -33,13 +31,35 @@ const EDITORIAL_FALLBACK_IMAGES: Record<CountryTag, string[]> = {
     'https://images.unsplash.com/photo-1517935706615-2717063c2225?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1503614472-8c93d56e92ce?auto=format&fit=crop&w=1200&q=80',
   ],
-  Europe: [
-    'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=80',
-    'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=1200&q=80',
+  USA: [
+    'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80',
   ],
-  Asia: [
+  Germany: [
+    'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=1200&q=80',
+  ],
+  Finland: [
+    'https://images.unsplash.com/photo-1538332576228-eb5b4c4de6f5?auto=format&fit=crop&w=1200&q=80',
+  ],
+  Hungary: [
+    'https://images.unsplash.com/photo-1549877452-9c387954fbc2?auto=format&fit=crop&w=1200&q=80',
+  ],
+  Malta: [
+    'https://images.unsplash.com/photo-1514222134-b57cbb8ce073?auto=format&fit=crop&w=1200&q=80',
+  ],
+  Cyprus: [
+    'https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=1200&q=80',
+  ],
+  Japan: [
     'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80',
-    'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80',
+  ],
+  'South Korea': [
+    'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=1200&q=80',
+  ],
+  'New Zealand': [
+    'https://images.unsplash.com/photo-1507699622108-4be3abd695ad?auto=format&fit=crop&w=1200&q=80',
   ],
   Global: [
     'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
@@ -81,6 +101,14 @@ function extractText(val: unknown): string {
     if (typeof record['@_href'] === 'string') return record['@_href'];
   }
   return '';
+}
+
+function isOfficialPublisher(publisherName: string, publisherUrl: string, defaultOfficial: boolean): boolean {
+  if (defaultOfficial) return true;
+  const hay = `${publisherName} ${publisherUrl}`.toLowerCase();
+  return /\b(gov\.|govt|immigration|uscis|ircc|ukvi|home affairs|migri|daad|ielts|pearson|pte|duolingo|ets|mext|stipendium|times higher|icef|the pie)\b|\.gov|\.edu/.test(
+    hay
+  );
 }
 
 function extractImageUrl(rec: Record<string, unknown>): string | undefined {
@@ -140,10 +168,15 @@ function extractAtomLink(linkField: unknown): string {
   return '';
 }
 
-function normalizeDate(dateStr: string): string {
+function normalizeDate(dateStr: string): string | null {
   const parsed = Date.parse(dateStr);
-  if (Number.isNaN(parsed)) return new Date().toISOString();
+  if (Number.isNaN(parsed)) return null;
   return new Date(parsed).toISOString();
+}
+
+function isWithinThreeDays(isoDate: string): boolean {
+  const age = Date.now() - Date.parse(isoDate);
+  return age >= -3600000 && age <= MAX_AGE_MS;
 }
 
 function makeId(link: string, title: string): string {
@@ -162,7 +195,7 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
         'User-Agent': 'EduPulseConsultancyRadar/1.0 (+https://vercel.app)',
         Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
       },
-      signal: AbortSignal.timeout(6500),
+      signal: AbortSignal.timeout(5500),
       cache: 'no-store',
     });
 
@@ -178,14 +211,29 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
     const channel = rss?.channel as Record<string, unknown> | undefined;
     if (channel?.item) {
       const rawList = Array.isArray(channel.item) ? channel.item : [channel.item];
-      for (const entry of rawList.slice(0, 12)) {
+      for (const entry of rawList.slice(0, 8)) {
         const rec = entry as Record<string, unknown>;
-        const title = stripHtml(extractText(rec.title));
+        let title = stripHtml(extractText(rec.title));
         const link = extractText(rec.link).trim();
         const rawSummary = stripHtml(
           extractText(rec.description) || extractText(rec['content:encoded'])
         ).slice(0, 420);
         const pubDate = extractText(rec.pubDate) || extractText(rec['dc:date']);
+        const isoDate = normalizeDate(pubDate);
+
+        if (!isoDate || !isWithinThreeDays(isoDate)) continue;
+
+        const rssSourceObj = rec.source as Record<string, unknown> | string | undefined;
+        const publisherName = extractText(rssSourceObj) || source.name;
+        const publisherUrl =
+          typeof rssSourceObj === 'object' && rssSourceObj !== null
+            ? String(rssSourceObj['@_url'] || '')
+            : '';
+
+        if (publisherName && title.endsWith(` - ${publisherName}`)) {
+          title = title.slice(0, -(` - ${publisherName}`).length).trim();
+        }
+
         const imageUrl = extractImageUrl(rec);
 
         if (title && link) {
@@ -195,9 +243,9 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
             link,
             imageUrl,
             sourceId: source.id,
-            sourceName: source.name,
-            officialSource: source.official,
-            publishedAt: normalizeDate(pubDate),
+            sourceName: publisherName,
+            officialSource: isOfficialPublisher(publisherName, publisherUrl, source.official),
+            publishedAt: isoDate,
             rawSummary: rawSummary || title,
             defaultCountry: source.defaultCountry,
             defaultCategory: source.defaultCategory,
@@ -210,7 +258,7 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
     const feed = doc.feed as Record<string, unknown> | undefined;
     if (feed?.entry) {
       const rawList = Array.isArray(feed.entry) ? feed.entry : [feed.entry];
-      for (const entry of rawList.slice(0, 12)) {
+      for (const entry of rawList.slice(0, 8)) {
         const rec = entry as Record<string, unknown>;
         const title = stripHtml(extractText(rec.title));
         const link = extractAtomLink(rec.link).trim();
@@ -218,6 +266,10 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
           extractText(rec.summary) || extractText(rec.content)
         ).slice(0, 420);
         const pubDate = extractText(rec.updated) || extractText(rec.published);
+        const isoDate = normalizeDate(pubDate);
+
+        if (!isoDate || !isWithinThreeDays(isoDate)) continue;
+
         const imageUrl = extractImageUrl(rec);
 
         if (title && link) {
@@ -229,7 +281,7 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
             sourceId: source.id,
             sourceName: source.name,
             officialSource: source.official,
-            publishedAt: normalizeDate(pubDate),
+            publishedAt: isoDate,
             rawSummary: rawSummary || title,
             defaultCountry: source.defaultCountry,
             defaultCategory: source.defaultCategory,
@@ -252,6 +304,7 @@ export async function fetchAllRssFeeds(): Promise<{
   const results = await Promise.all(FEED_SOURCES.map((s) => fetchSingleFeed(s)));
 
   const seenLinks = new Set<string>();
+  const seenTitles = new Set<string>();
   const rawItems: RawRssItem[] = [];
   const sourcesStatus: SourceStatus[] = [];
 
@@ -266,8 +319,10 @@ export async function fetchAllRssFeeds(): Promise<{
 
     for (const item of res.items) {
       const normLink = item.link.split('?')[0].toLowerCase();
-      if (!seenLinks.has(normLink)) {
+      const normTitle = item.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
+      if (!seenLinks.has(normLink) && !seenTitles.has(normTitle)) {
         seenLinks.add(normLink);
+        seenTitles.add(normTitle);
         rawItems.push(item);
       }
     }
@@ -284,26 +339,38 @@ export function classifyFallback(item: RawRssItem): NewsItem {
   const text = `${item.title} ${item.rawSummary}`.toLowerCase();
 
   let country: CountryTag = item.defaultCountry;
-  if (/\b(australia|australian|home affairs|cricos|subclasses|sydney|melbourne)\b/.test(text)) {
+  if (/\b(australia|australian|home affairs|cricos|sydney|melbourne)\b/.test(text)) {
     country = 'Australia';
+  } else if (/\b(new zealand|immigration new zealand|auckland|wellington|nzqa)\b/.test(text)) {
+    country = 'New Zealand';
   } else if (/\b(canada|canadian|ircc|study permit|pgwp|ontario|british columbia)\b/.test(text)) {
     country = 'Canada';
   } else if (/\b(uk|britain|british|ukvi|ucas|home office|london|england|scotland)\b/.test(text)) {
     country = 'UK';
-  } else if (/\b(us|usa|united states|f-1|j-1|opt|sevis|uscis|american|college board)\b/.test(text)) {
+  } else if (/\b(us|usa|united states|f-1|j-1|opt|sevis|uscis|american)\b/.test(text)) {
     country = 'USA';
-  } else if (/\b(europe|eu|germany|france|ireland|netherlands|schengen|italy)\b/.test(text)) {
-    country = 'Europe';
-  } else if (/\b(japan|korea|singapore|india|nepal|china|asia)\b/.test(text)) {
-    country = 'Asia';
+  } else if (/\b(germany|german|daad|berlin|munich|aps germany)\b/.test(text)) {
+    country = 'Germany';
+  } else if (/\b(finland|finnish|migri|helsinki)\b/.test(text)) {
+    country = 'Finland';
+  } else if (/\b(hungary|hungarian|stipendium hungaricum|budapest)\b/.test(text)) {
+    country = 'Hungary';
+  } else if (/\b(malta|maltese|identita|valletta)\b/.test(text)) {
+    country = 'Malta';
+  } else if (/\b(cyprus|cypriot|nicosia|limassol)\b/.test(text)) {
+    country = 'Cyprus';
+  } else if (/\b(japan|japanese|mext|tokyo|jlpt)\b/.test(text)) {
+    country = 'Japan';
+  } else if (/\b(south korea|korean|gks|seoul|d-2 visa)\b/.test(text)) {
+    country = 'South Korea';
   }
 
   let category: CategoryTag = item.defaultCategory;
-  if (/\b(visa|immigration|permit|pal|ukvi|ircc|f-1|deport|border|work rights|psw|pgwp)\b/.test(text)) {
-    category = 'Visa & Immigration';
-  } else if (/\b(ielts|pte|duolingo|det|toefl|sat|gre|gmat|english test|proficiency)\b/.test(text)) {
+  if (/\b(ielts|pte|duolingo|det|english test|proficiency|toefl)\b/.test(text)) {
     category = 'Tests & Scores';
-  } else if (/\b(scholarship|grant|bursary|fellowship|tuition waiver|funding)\b/.test(text)) {
+  } else if (/\b(visa|immigration|permit|pal|ukvi|ircc|f-1|migri|residence|work rights|psw|pgwp)\b/.test(text)) {
+    category = 'Visa & Immigration';
+  } else if (/\b(scholarship|grant|bursary|fellowship|tuition waiver|stipendium|mext|gks|daad)\b/.test(text)) {
     category = 'Scholarships';
   } else if (/\b(intake|admission|deadline|enrol|enrollment|application|offer letter|deposit)\b/.test(text)) {
     category = 'Admissions & Intakes';

@@ -20,11 +20,17 @@ interface GeminiClassifiedEntry {
 
 const VALID_COUNTRIES = new Set<CountryTag>([
   'Australia',
-  'USA',
   'UK',
   'Canada',
-  'Europe',
-  'Asia',
+  'USA',
+  'Germany',
+  'Finland',
+  'Hungary',
+  'Malta',
+  'Cyprus',
+  'Japan',
+  'South Korea',
+  'New Zealand',
   'Global',
 ]);
 
@@ -50,8 +56,8 @@ export async function enrichWithGemini(
     };
   }
 
-  const batch = rawItems.slice(0, 20);
-  const rest = rawItems.slice(20).map(classifyFallback);
+  const batch = rawItems.slice(0, 30);
+  const rest = rawItems.slice(30).map(classifyFallback);
 
   try {
     const ai = new GoogleGenAI({ apiKey });
@@ -69,7 +75,7 @@ Analyze these RSS news items and return a JSON array of objects.
 For each item:
 - "id": exact id from input
 - "relevant": boolean (true if relevant to international education, study abroad, student visas, immigration rules, university admissions/intakes, scholarships, or English/standardized tests like IELTS/PTE/DET/SAT/GRE/GMAT; false for unrelated domestic K-12 or irrelevant stories)
-- "country": one of ["Australia", "USA", "UK", "Canada", "Europe", "Asia", "Global"]
+- "country": one of ["Australia", "UK", "Canada", "USA", "Germany", "Finland", "Hungary", "Malta", "Cyprus", "Japan", "South Korea", "New Zealand", "Global"]
 - "category": one of ["Visa & Immigration", "Admissions & Intakes", "Tests & Scores", "Scholarships", "Policy & Market"]
 - "urgency": one of ["Breaking", "High", "Normal"] ("Breaking" only for immediate visa caps/bans/major fee hikes/rule changes; "High" for official policy/deadline/test changes; "Normal" for general news)
 - "counselorBrief": 1 to 2 crisp, factual sentences written for an education counselor (max 200 chars). Explain what changed and why it matters operationally.

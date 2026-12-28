@@ -1,10 +1,16 @@
 export type CountryTag =
   | 'Australia'
-  | 'USA'
   | 'UK'
   | 'Canada'
-  | 'Europe'
-  | 'Asia'
+  | 'USA'
+  | 'Germany'
+  | 'Finland'
+  | 'Hungary'
+  | 'Malta'
+  | 'Cyprus'
+  | 'Japan'
+  | 'South Korea'
+  | 'New Zealand'
   | 'Global';
 
 export type CategoryTag =
