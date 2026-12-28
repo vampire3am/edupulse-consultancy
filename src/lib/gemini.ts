@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
-import { classifyFallback } from './rss';
+import { classifyFallback, getFallbackImage } from './rss';
 import {
   CategoryTag,
   CountryTag,
@@ -118,11 +118,13 @@ ${JSON.stringify(payload)}`;
 
       enrichedCount++;
       const fallback = classifyFallback(raw);
+      const resolvedCountry = VALID_COUNTRIES.has(aiData.country)
+        ? aiData.country
+        : fallback.country;
       enrichedBatch.push({
         ...fallback,
-        country: VALID_COUNTRIES.has(aiData.country)
-          ? aiData.country
-          : fallback.country,
+        country: resolvedCountry,
+        imageUrl: raw.imageUrl || getFallbackImage(resolvedCountry, raw.id),
         category: VALID_CATEGORIES.has(aiData.category)
           ? aiData.category
           : fallback.category,

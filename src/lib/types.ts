@@ -30,6 +30,7 @@ export interface RawRssItem {
   id: string;
   title: string;
   link: string;
+  imageUrl?: string;
   sourceId: string;
   sourceName: string;
   officialSource: boolean;
@@ -43,6 +44,7 @@ export interface NewsItem {
   id: string;
   title: string;
   link: string;
+  imageUrl: string;
   sourceId: string;
   sourceName: string;
   officialSource: boolean;

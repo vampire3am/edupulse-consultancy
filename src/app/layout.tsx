@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Newsreader } from 'next/font/google';
 import './globals.css';
 
 const geistSans = Geist({
@@ -12,10 +12,16 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+const newsreader = Newsreader({
+  variable: '--font-serif',
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+});
+
 export const metadata: Metadata = {
-  title: 'EduPulse Radar — Higher-Ed & Immigration Intelligence for Consultancies',
+  title: 'EduPulse — Higher Education & Immigration Dispatch for Consultancies',
   description:
-    'Real-time higher education, visa, intake, and standardized test news aggregator built exclusively for education consultancies.',
+    'Live, minimalist higher-education, visa, intake, and standardized test intelligence aggregated every minute for education consultancies.',
 };
 
 export default function RootLayout({
@@ -26,9 +32,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-slate-50 text-slate-900 font-sans selection:bg-indigo-100 selection:text-indigo-900">
+      <body className="min-h-full bg-[#FAF9F6] text-stone-900 font-sans selection:bg-stone-900 selection:text-white">
         {children}
       </body>
     </html>

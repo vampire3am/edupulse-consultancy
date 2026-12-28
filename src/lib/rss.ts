@@ -16,6 +16,47 @@ const parser = new XMLParser({
   textNodeName: '#text',
 });
 
+const EDITORIAL_FALLBACK_IMAGES: Record<CountryTag, string[]> = {
+  Australia: [
+    'https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1200&q=80',
+  ],
+  USA: [
+    'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80',
+  ],
+  UK: [
+    'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1526129318478-62ed807ebdf9?auto=format&fit=crop&w=1200&q=80',
+  ],
+  Canada: [
+    'https://images.unsplash.com/photo-1517935706615-2717063c2225?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1503614472-8c93d56e92ce?auto=format&fit=crop&w=1200&q=80',
+  ],
+  Europe: [
+    'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=1200&q=80',
+  ],
+  Asia: [
+    'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80',
+  ],
+  Global: [
+    'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80',
+  ],
+};
+
+export function getFallbackImage(country: CountryTag, seed: string): string {
+  const pool = EDITORIAL_FALLBACK_IMAGES[country] || EDITORIAL_FALLBACK_IMAGES.Global;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return pool[hash % pool.length];
+}
+
 function stripHtml(input: string): string {
   return input
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -40,6 +81,45 @@ function extractText(val: unknown): string {
     if (typeof record['@_href'] === 'string') return record['@_href'];
   }
   return '';
+}
+
+function extractImageUrl(rec: Record<string, unknown>): string | undefined {
+  const mediaContent = rec['media:content'] as Record<string, unknown> | Record<string, unknown>[] | undefined;
+  if (mediaContent) {
+    const first = Array.isArray(mediaContent) ? mediaContent[0] : mediaContent;
+    const url = first?.['@_url'];
+    if (typeof url === 'string' && url.startsWith('http')) return url;
+  }
+
+  const mediaThumb = rec['media:thumbnail'] as Record<string, unknown> | Record<string, unknown>[] | undefined;
+  if (mediaThumb) {
+    const first = Array.isArray(mediaThumb) ? mediaThumb[0] : mediaThumb;
+    const url = first?.['@_url'];
+    if (typeof url === 'string' && url.startsWith('http')) return url;
+  }
+
+  const enclosure = rec.enclosure as Record<string, unknown> | undefined;
+  if (
+    enclosure &&
+    typeof enclosure['@_url'] === 'string' &&
+    enclosure['@_url'].startsWith('http') &&
+    String(enclosure['@_type'] || '').startsWith('image')
+  ) {
+    return enclosure['@_url'];
+  }
+
+  const html =
+    extractText(rec['content:encoded']) ||
+    extractText(rec.content) ||
+    extractText(rec.description) ||
+    extractText(rec.summary);
+
+  const imgMatch = html.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+  if (imgMatch?.[1]) {
+    return imgMatch[1];
+  }
+
+  return undefined;
 }
 
 function extractAtomLink(linkField: unknown): string {
@@ -94,7 +174,6 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
     const doc = parser.parse(xml) as Record<string, unknown>;
     const items: RawRssItem[] = [];
 
-    // RSS 2.0 format
     const rss = doc.rss as Record<string, unknown> | undefined;
     const channel = rss?.channel as Record<string, unknown> | undefined;
     if (channel?.item) {
@@ -107,12 +186,14 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
           extractText(rec.description) || extractText(rec['content:encoded'])
         ).slice(0, 420);
         const pubDate = extractText(rec.pubDate) || extractText(rec['dc:date']);
+        const imageUrl = extractImageUrl(rec);
 
         if (title && link) {
           items.push({
             id: makeId(link, title),
             title,
             link,
+            imageUrl,
             sourceId: source.id,
             sourceName: source.name,
             officialSource: source.official,
@@ -126,7 +207,6 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
       return { source, items, ok: true };
     }
 
-    // Atom format
     const feed = doc.feed as Record<string, unknown> | undefined;
     if (feed?.entry) {
       const rawList = Array.isArray(feed.entry) ? feed.entry : [feed.entry];
@@ -138,12 +218,14 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
           extractText(rec.summary) || extractText(rec.content)
         ).slice(0, 420);
         const pubDate = extractText(rec.updated) || extractText(rec.published);
+        const imageUrl = extractImageUrl(rec);
 
         if (title && link) {
           items.push({
             id: makeId(link, title),
             title,
             link,
+            imageUrl,
             sourceId: source.id,
             sourceName: source.name,
             officialSource: source.official,
@@ -243,6 +325,7 @@ export function classifyFallback(item: RawRssItem): NewsItem {
     id: item.id,
     title: item.title,
     link: item.link,
+    imageUrl: item.imageUrl || getFallbackImage(country, item.id),
     sourceId: item.sourceId,
     sourceName: item.sourceName,
     officialSource: item.officialSource,

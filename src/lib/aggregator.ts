@@ -18,9 +18,9 @@ async function buildFeedResponse(): Promise<FeedResponse> {
 
 export const getCachedFeed = unstable_cache(
   async () => buildFeedResponse(),
-  ['consultancy-news-feed-v1'],
+  ['consultancy-news-feed-v2'],
   {
-    revalidate: 1800,
+    revalidate: 60,
     tags: ['news-feed'],
   }
 );
