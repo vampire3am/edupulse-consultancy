@@ -243,6 +243,7 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
             id: makeId(link, title),
             title,
             link,
+            publisherUrl: publisherUrl || undefined,
             imageUrl,
             sourceId: source.id,
             sourceName: publisherName,
@@ -365,15 +366,26 @@ export async function fetchAllRssFeeds(): Promise<{
     (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
   );
 
-  // Enrich top direct-link items missing an RSS image with real og:image from the source page
-  const ogCandidates = rawItems
-    .filter((i) => !i.imageUrl && !i.link.includes('news.google.com'))
-    .slice(0, 18);
+  // Enrich items missing an RSS image with real og:image from the source page or publisher
+  const ogCandidates = rawItems.filter((i) => !i.imageUrl).slice(0, 32);
+  const publisherOgCache = new Map<string, Promise<string | undefined>>();
 
   await Promise.all(
     ogCandidates.map(async (item) => {
-      const og = await fetchOgImage(item.link);
-      if (og) item.imageUrl = og;
+      if (!item.link.includes('news.google.com')) {
+        const og = await fetchOgImage(item.link);
+        if (og) item.imageUrl = og;
+        return;
+      }
+      if (item.publisherUrl) {
+        let pending = publisherOgCache.get(item.publisherUrl);
+        if (!pending) {
+          pending = fetchOgImage(item.publisherUrl);
+          publisherOgCache.set(item.publisherUrl, pending);
+        }
+        const og = await pending;
+        if (og) item.imageUrl = og;
+      }
     })
   );
 

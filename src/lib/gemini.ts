@@ -74,7 +74,7 @@ Analyze these RSS news items and return a JSON array of objects.
 
 For each item:
 - "id": exact id from input
-- "relevant": boolean (true for ANY news about IELTS, PTE, Duolingo/DET, visas, immigration, university admissions, intakes, fees, or scholarships in Australia, UK, Canada, USA, Germany, Finland, Hungary, Malta, Cyprus, Japan, South Korea, New Zealand, or Global; false ONLY for unrelated domestic politics, sports, or practice-quiz spam)
+- "relevant": boolean (true for real news about IELTS, PTE, Duolingo/DET, visas, immigration, university admissions, intakes, fees, or scholarships in Australia, UK, Canada, USA, Germany, Finland, Hungary, Malta, Cyprus, Japan, South Korea, New Zealand, or Global; false for AI/cloud product blogs, generic English study tips, practice-quiz spam, sports, or unrelated domestic politics)
 - "country": one of ["Australia", "UK", "Canada", "USA", "Germany", "Finland", "Hungary", "Malta", "Cyprus", "Japan", "South Korea", "New Zealand", "Global"]
 - "category": one of ["Visa & Immigration", "Admissions & Intakes", "Tests & Scores", "Scholarships", "Policy & Market"]
 - "urgency": one of ["Breaking", "High", "Normal"] ("Breaking" only for immediate visa caps/bans/major fee hikes/rule changes; "High" for official policy/deadline/test changes; "Normal" for general news)

@@ -1,0 +1,13 @@
+<svg width="1200" height="675" viewBox="0 0 1200 675" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="675" fill="#F5F3EE"/>
+  <rect x="60" y="60" width="1080" height="555" rx="16" fill="#FFFFFF" stroke="#E7E5E4" stroke-width="2"/>
+  <path d="M60 140H1140" stroke="#E7E5E4" stroke-width="2"/>
+  <circle cx="104" cy="100" r="8" fill="#1C1917"/>
+  <rect x="128" y="92" width="140" height="16" rx="8" fill="#D6D3D1"/>
+  <rect x="104" y="210" width="420" height="28" rx="6" fill="#1C1917" fill-opacity="0.85"/>
+  <rect x="104" y="256" width="520" height="28" rx="6" fill="#1C1917" fill-opacity="0.85"/>
+  <rect x="104" y="320" width="680" height="16" rx="6" fill="#A8A29E" fill-opacity="0.6"/>
+  <rect x="104" y="350" width="620" height="16" rx="6" fill="#A8A29E" fill-opacity="0.6"/>
+  <rect x="104" y="380" width="540" height="16" rx="6" fill="#A8A29E" fill-opacity="0.6"/>
+  <text x="104" y="545" fill="#78716C" font-family="Georgia, serif" font-size="24" font-weight="600">EduPulse — Higher Education &amp; Immigration Dispatch</text>
+</svg>

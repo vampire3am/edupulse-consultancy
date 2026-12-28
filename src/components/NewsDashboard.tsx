@@ -40,8 +40,7 @@ const CATEGORIES: ('All' | CategoryTag)[] = [
 ];
 
 const QUICK_WATCHLIST = ['IELTS', 'PTE', 'Duolingo', 'Visa', 'Scholarship', 'Intake'];
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80';
+const FALLBACK_IMAGE = '/editorial-cover.svg';
 
 function formatRelativeTime(iso: string, nowMs: number | null): string {
   if (nowMs === null) {
@@ -87,6 +86,7 @@ function ArticleImage({
       src={imgSrc}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
+      referrerPolicy="no-referrer"
       onError={() => {
         if (imgSrc !== FALLBACK_IMAGE) {
           setImgSrc(FALLBACK_IMAGE);

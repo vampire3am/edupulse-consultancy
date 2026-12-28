@@ -36,6 +36,7 @@ export interface RawRssItem {
   id: string;
   title: string;
   link: string;
+  publisherUrl?: string;
   imageUrl?: string;
   sourceId: string;
   sourceName: string;
