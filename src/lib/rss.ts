@@ -10,7 +10,8 @@ import {
   UrgencyLevel,
 } from './types';
 
-const MAX_AGE_MS = 72 * 60 * 60 * 1000; // Strict 3-day (72-hour) freshness window
+const MAX_GENERAL_AGE_MS = 72 * 60 * 60 * 1000; // 3 days for general news
+const MAX_OFFICIAL_AGE_MS = 14 * 24 * 60 * 60 * 1000; // Up to 14 days for official gov/test notices
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -174,9 +175,10 @@ function normalizeDate(dateStr: string): string | null {
   return new Date(parsed).toISOString();
 }
 
-function isWithinThreeDays(isoDate: string): boolean {
+function isFreshEnough(isoDate: string, official: boolean): boolean {
   const age = Date.now() - Date.parse(isoDate);
-  return age >= -3600000 && age <= MAX_AGE_MS;
+  const limit = official ? MAX_OFFICIAL_AGE_MS : MAX_GENERAL_AGE_MS;
+  return age >= -3600000 && age <= limit;
 }
 
 function makeId(link: string, title: string): string {
@@ -221,7 +223,7 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
         const pubDate = extractText(rec.pubDate) || extractText(rec['dc:date']);
         const isoDate = normalizeDate(pubDate);
 
-        if (!isoDate || !isWithinThreeDays(isoDate)) continue;
+        if (!isoDate || !isFreshEnough(isoDate, source.official)) continue;
 
         const rssSourceObj = rec.source as Record<string, unknown> | string | undefined;
         const publisherName = extractText(rssSourceObj) || source.name;
@@ -268,7 +270,7 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
         const pubDate = extractText(rec.updated) || extractText(rec.published);
         const isoDate = normalizeDate(pubDate);
 
-        if (!isoDate || !isWithinThreeDays(isoDate)) continue;
+        if (!isoDate || !isFreshEnough(isoDate, source.official)) continue;
 
         const imageUrl = extractImageUrl(rec);
 

@@ -62,20 +62,29 @@ export const FEED_SOURCES: FeedSource[] = [
     official: true,
   },
 
-  // Dedicated Official Test News Wires (IELTS, PTE, Duolingo)
+  // Dedicated Test News Wires (broad, reliable queries)
   {
     id: 'ielts-wire',
     name: 'IELTS News Wire',
-    url: googleNewsRss('(IELTS (fee OR price OR IDP OR "British Council" OR visa OR score OR update OR policy))', 3),
+    url: googleNewsRss('IELTS', 3),
     defaultCountry: 'Global',
     defaultCategory: 'Tests & Scores',
     badge: 'IELTS',
     official: true,
   },
   {
+    id: 'ielts-fee-wire',
+    name: 'IELTS Fee & Policy',
+    url: googleNewsRss('IELTS fee OR IELTS IDP OR "British Council" IELTS', 14),
+    defaultCountry: 'Global',
+    defaultCategory: 'Tests & Scores',
+    badge: 'IELTS Official',
+    official: true,
+  },
+  {
     id: 'pte-wire',
     name: 'PTE News Wire',
-    url: googleNewsRss('("PTE Academic" OR "Pearson PTE" OR (PTE (visa OR fee OR score OR university OR update)))', 3),
+    url: googleNewsRss('"PTE Academic" OR "Pearson PTE" OR "PTE test"', 14),
     defaultCountry: 'Global',
     defaultCategory: 'Tests & Scores',
     badge: 'PTE',
@@ -84,7 +93,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'det-wire',
     name: 'Duolingo Test Wire',
-    url: googleNewsRss('("Duolingo English Test" OR ("Duolingo" (university OR visa OR score OR accepted OR fee)))', 3),
+    url: googleNewsRss('"Duolingo English Test" OR "DET score"', 14),
     defaultCountry: 'Global',
     defaultCategory: 'Tests & Scores',
     badge: 'Duolingo DET',
@@ -95,7 +104,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'au-wire',
     name: 'Australia Ed & Visa Wire',
-    url: googleNewsRss('(Australia ("student visa" OR "Home Affairs" OR university international students))', 3),
+    url: googleNewsRss('Australia "student visa" OR "Home Affairs" student OR Australian university', 3),
     defaultCountry: 'Australia',
     defaultCategory: 'Visa & Immigration',
     badge: 'Australia',
@@ -104,7 +113,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'uk-wire',
     name: 'UK Ed & Visa Wire',
-    url: googleNewsRss('(UK ("student visa" OR UKVI OR university international students))', 3),
+    url: googleNewsRss('UK "student visa" OR UKVI OR UK university international', 3),
     defaultCountry: 'UK',
     defaultCategory: 'Visa & Immigration',
     badge: 'UK',
@@ -113,7 +122,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'ca-wire',
     name: 'Canada Ed & Visa Wire',
-    url: googleNewsRss('(Canada ("study permit" OR IRCC OR PGWP OR university international students))', 3),
+    url: googleNewsRss('Canada "study permit" OR IRCC OR PGWP OR Canadian university', 3),
     defaultCountry: 'Canada',
     defaultCategory: 'Visa & Immigration',
     badge: 'Canada',
@@ -122,7 +131,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'us-wire',
     name: 'USA Ed & Visa Wire',
-    url: googleNewsRss('(US ("F-1 visa" OR "student visa" OR USCIS OR university international students))', 3),
+    url: googleNewsRss('US "F-1 visa" OR "student visa" USCIS OR US university international', 3),
     defaultCountry: 'USA',
     defaultCategory: 'Visa & Immigration',
     badge: 'USA',
@@ -131,7 +140,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'de-wire',
     name: 'Germany Ed & Visa Wire',
-    url: googleNewsRss('(Germany ("student visa" OR DAAD OR "Study in Germany" OR university international))', 3),
+    url: googleNewsRss('Germany "student visa" OR DAAD OR German university international', 3),
     defaultCountry: 'Germany',
     defaultCategory: 'Admissions & Intakes',
     badge: 'Germany',
@@ -140,7 +149,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'fi-wire',
     name: 'Finland Ed & Visa Wire',
-    url: googleNewsRss('(Finland ("student visa" OR Migri OR "Study in Finland" OR university international))', 3),
+    url: googleNewsRss('Finland "student visa" OR Migri OR Finnish university', 7),
     defaultCountry: 'Finland',
     defaultCategory: 'Admissions & Intakes',
     badge: 'Finland',
@@ -149,7 +158,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'hu-wire',
     name: 'Hungary Ed & Visa Wire',
-    url: googleNewsRss('(Hungary ("student visa" OR "Stipendium Hungaricum" OR university international))', 3),
+    url: googleNewsRss('Hungary "student visa" OR "Stipendium Hungaricum" OR Hungarian university', 7),
     defaultCountry: 'Hungary',
     defaultCategory: 'Scholarships',
     badge: 'Hungary',
@@ -158,7 +167,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'mt-wire',
     name: 'Malta Ed & Visa Wire',
-    url: googleNewsRss('(Malta ("student visa" OR Identita OR university international))', 3),
+    url: googleNewsRss('Malta "student visa" OR Malta university international', 7),
     defaultCountry: 'Malta',
     defaultCategory: 'Visa & Immigration',
     badge: 'Malta',
@@ -167,7 +176,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'cy-wire',
     name: 'Cyprus Ed & Visa Wire',
-    url: googleNewsRss('(Cyprus ("student visa" OR university international students))', 3),
+    url: googleNewsRss('Cyprus "student visa" OR Cyprus university international', 7),
     defaultCountry: 'Cyprus',
     defaultCategory: 'Admissions & Intakes',
     badge: 'Cyprus',
@@ -176,7 +185,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'jp-wire',
     name: 'Japan Ed & Visa Wire',
-    url: googleNewsRss('(Japan ("student visa" OR MEXT OR university international students))', 3),
+    url: googleNewsRss('Japan "student visa" OR MEXT OR Japanese university international', 3),
     defaultCountry: 'Japan',
     defaultCategory: 'Admissions & Intakes',
     badge: 'Japan',
@@ -185,7 +194,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'kr-wire',
     name: 'South Korea Ed & Visa Wire',
-    url: googleNewsRss('("South Korea" ("student visa" OR GKS OR university international students))', 3),
+    url: googleNewsRss('"South Korea" "student visa" OR GKS OR Korean university international', 3),
     defaultCountry: 'South Korea',
     defaultCategory: 'Admissions & Intakes',
     badge: 'South Korea',
@@ -194,7 +203,7 @@ export const FEED_SOURCES: FeedSource[] = [
   {
     id: 'nz-wire',
     name: 'New Zealand Ed & Visa Wire',
-    url: googleNewsRss('("New Zealand" ("student visa" OR "Immigration New Zealand" OR university international))', 3),
+    url: googleNewsRss('"New Zealand" "student visa" OR "Immigration New Zealand" student', 3),
     defaultCountry: 'New Zealand',
     defaultCategory: 'Visa & Immigration',
     badge: 'New Zealand',
