@@ -56,8 +56,8 @@ export async function enrichWithGemini(
     };
   }
 
-  const batch = rawItems.slice(0, 30);
-  const rest = rawItems.slice(30).map(classifyFallback);
+  const batch = rawItems.slice(0, 45);
+  const rest = rawItems.slice(45).map(classifyFallback);
 
   try {
     const ai = new GoogleGenAI({ apiKey });

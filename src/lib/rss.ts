@@ -213,7 +213,7 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
     const channel = rss?.channel as Record<string, unknown> | undefined;
     if (channel?.item) {
       const rawList = Array.isArray(channel.item) ? channel.item : [channel.item];
-      for (const entry of rawList.slice(0, 8)) {
+      for (const entry of rawList.slice(0, 25)) {
         const rec = entry as Record<string, unknown>;
         let title = stripHtml(extractText(rec.title));
         const link = extractText(rec.link).trim();
@@ -261,7 +261,7 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
     const feed = doc.feed as Record<string, unknown> | undefined;
     if (feed?.entry) {
       const rawList = Array.isArray(feed.entry) ? feed.entry : [feed.entry];
-      for (const entry of rawList.slice(0, 8)) {
+      for (const entry of rawList.slice(0, 25)) {
         const rec = entry as Record<string, unknown>;
         const title = stripHtml(extractText(rec.title));
         const link = extractAtomLink(rec.link).trim();
@@ -367,7 +367,7 @@ export async function fetchAllRssFeeds(): Promise<{
   );
 
   // Enrich items missing an RSS image with real og:image from the source page or publisher
-  const ogCandidates = rawItems.filter((i) => !i.imageUrl).slice(0, 32);
+  const ogCandidates = rawItems.filter((i) => !i.imageUrl).slice(0, 60);
   const publisherOgCache = new Map<string, Promise<string | undefined>>();
 
   await Promise.all(
