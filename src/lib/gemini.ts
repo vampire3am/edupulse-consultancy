@@ -56,8 +56,8 @@ export async function enrichWithGemini(
     };
   }
 
-  const batch = rawItems.slice(0, 45);
-  const rest = rawItems.slice(45).map(classifyFallback);
+  const batch = rawItems.slice(0, 18);
+  const rest = rawItems.slice(18).map(classifyFallback);
 
   try {
     const ai = new GoogleGenAI({ apiKey });
@@ -84,14 +84,21 @@ For each item:
 Input items:
 ${JSON.stringify(payload)}`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.5-flash-lite',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        temperature: 0.2,
-      },
-    });
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Gemini timeout')), 3500)
+    );
+
+    const response = await Promise.race([
+      ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+          temperature: 0.2,
+        },
+      }),
+      timeoutPromise,
+    ]);
 
     const text = response.text?.trim();
     if (!text) {

@@ -197,7 +197,7 @@ async function fetchSingleFeed(source: FeedSource): Promise<{
         'User-Agent': 'EduPulseConsultancyRadar/1.0 (+https://vercel.app)',
         Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
       },
-      signal: AbortSignal.timeout(5500),
+      signal: AbortSignal.timeout(3000),
       cache: 'no-store',
     });
 
@@ -317,7 +317,7 @@ async function fetchOgImage(url: string): Promise<string | undefined> {
         Accept: 'text/html,application/xhtml+xml',
       },
       redirect: 'follow',
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(1500),
     });
     if (!res.ok) return undefined;
     const html = await res.text();
@@ -366,8 +366,8 @@ export async function fetchAllRssFeeds(): Promise<{
     (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
   );
 
-  // Enrich items missing an RSS image with real og:image from the source page or publisher
-  const ogCandidates = rawItems.filter((i) => !i.imageUrl).slice(0, 60);
+  // Enrich top items missing an RSS image with real og:image (fast 1.5s cap)
+  const ogCandidates = rawItems.filter((i) => !i.imageUrl).slice(0, 18);
   const publisherOgCache = new Map<string, Promise<string | undefined>>();
 
   await Promise.all(

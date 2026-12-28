@@ -7,6 +7,8 @@ async function buildFeedResponse(): Promise<FeedResponse> {
   const { rawItems, sourcesStatus } = await fetchAllRssFeeds();
   const { items, aiEnabled, aiEnrichedCount } = await enrichWithGemini(rawItems);
 
+  items.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+
   return {
     items,
     sourcesStatus,
@@ -18,9 +20,9 @@ async function buildFeedResponse(): Promise<FeedResponse> {
 
 export const getCachedFeed = unstable_cache(
   async () => buildFeedResponse(),
-  ['consultancy-news-feed-v2'],
+  ['consultancy-news-feed-v3'],
   {
-    revalidate: 60,
+    revalidate: 10,
     tags: ['news-feed'],
   }
 );

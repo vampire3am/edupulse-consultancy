@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
+  Bookmark,
   Check,
   Copy,
   RefreshCw,
@@ -41,6 +42,7 @@ const CATEGORIES: ('All' | CategoryTag)[] = [
 
 const QUICK_WATCHLIST = ['IELTS', 'PTE', 'Duolingo', 'Visa', 'Scholarship', 'Intake'];
 const FALLBACK_IMAGE = '/editorial-cover.svg';
+const SAVED_STORAGE_KEY = 'aecs_saved_news_v1';
 
 function formatRelativeTime(iso: string, nowMs: number | null): string {
   if (nowMs === null) {
@@ -107,10 +109,44 @@ export default function NewsDashboard({
   const [category, setCategory] = useState<'All' | CategoryTag>('All');
   const [search, setSearch] = useState('');
   const [officialOnly, setOfficialOnly] = useState(false);
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [savedItems, setSavedItems] = useState<NewsItem[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number | null>(null);
-  const [secondsToNextSync, setSecondsToNextSync] = useState(60);
+  const [secondsToNextSync, setSecondsToNextSync] = useState(10);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as NewsItem[];
+        if (Array.isArray(parsed)) setSavedItems(parsed);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const savedIds = useMemo(
+    () => new Set(savedItems.map((item) => item.id)),
+    [savedItems]
+  );
+
+  function toggleSave(item: NewsItem) {
+    setSavedItems((prev) => {
+      const exists = prev.some((s) => s.id === item.id);
+      const next = exists
+        ? prev.filter((s) => s.id !== item.id)
+        : [item, ...prev];
+      try {
+        localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
 
   const runSilentPoll = useCallback(async () => {
     try {
@@ -120,7 +156,7 @@ export default function NewsDashboard({
       setData(fresh);
       setNowMs(Date.now());
     } catch {
-      // Silent background poll; keep existing feed visible
+      // Keep existing feed visible
     }
   }, []);
 
@@ -130,7 +166,7 @@ export default function NewsDashboard({
       setSecondsToNextSync((prev) => {
         if (prev <= 1) {
           void runSilentPoll();
-          return 60;
+          return 10;
         }
         return prev - 1;
       });
@@ -143,12 +179,12 @@ export default function NewsDashboard({
     if (syncing) return;
     setSyncing(true);
     try {
-      const res = await fetch('/api/sync', { method: 'POST' });
+      const res = await fetch('/api/sync', { method: 'POST', cache: 'no-store' });
       if (!res.ok) throw new Error('Sync failed');
       const fresh = (await res.json()) as FeedResponse;
       setData(fresh);
       setNowMs(Date.now());
-      setSecondsToNextSync(60);
+      setSecondsToNextSync(10);
     } catch {
       // Keep current feed if transient network error
     } finally {
@@ -167,9 +203,11 @@ export default function NewsDashboard({
     }
   }
 
+  const activePool = showSavedOnly ? savedItems : data.items;
+
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return data.items.filter((item) => {
+    return activePool.filter((item) => {
       if (country !== 'All' && item.country !== country) return false;
       if (category !== 'All' && item.category !== category) return false;
       if (officialOnly && !item.officialSource) return false;
@@ -179,7 +217,7 @@ export default function NewsDashboard({
       }
       return true;
     });
-  }, [data.items, country, category, officialOnly, search]);
+  }, [activePool, country, category, officialOnly, search]);
 
   const activeSources = useMemo(
     () => data.sourcesStatus.filter((s) => s.ok).length,
@@ -211,15 +249,30 @@ export default function NewsDashboard({
                   </span>
                 </div>
                 <p className="truncate text-xs text-stone-500">
-                  12 study markets • IELTS, PTE &amp; Duolingo • Last 72h only
+                  12 study markets • IELTS, PTE &amp; Duolingo • 10s live wire
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowSavedOnly((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 sm:px-3 text-xs font-medium transition cursor-pointer ${
+                  showSavedOnly
+                    ? 'border-stone-900 bg-stone-900 text-white'
+                    : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
+                }`}
+                title="View saved news"
+              >
+                <Bookmark className={`h-3.5 w-3.5 ${showSavedOnly ? 'fill-white' : ''}`} />
+                <span className="hidden sm:inline">Saved</span>
+                <span className="font-mono text-[11px]">({savedItems.length})</span>
+              </button>
+
               <div
                 className="flex items-center gap-2 rounded-full border border-stone-200 bg-white px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] text-stone-600"
-                title="Auto-updates every 60 seconds"
+                title="Auto-updates every 10 seconds"
               >
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -240,7 +293,7 @@ export default function NewsDashboard({
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
                 <span className="hidden sm:inline">
-                  {syncing ? 'Updating...' : 'Refresh'}
+                  {syncing ? 'Syncing...' : 'Refresh'}
                 </span>
               </button>
             </div>
@@ -282,10 +335,7 @@ export default function NewsDashboard({
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         {/* Search & Market Filter Strip */}
-        <section
-          aria-label="Filters"
-          className="mb-6 sm:mb-8 space-y-3"
-        >
+        <section aria-label="Filters" className="mb-6 sm:mb-8 space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1 max-w-xl">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
@@ -366,11 +416,14 @@ export default function NewsDashboard({
         {filteredItems.length === 0 ? (
           <div className="rounded-2xl border border-stone-200 bg-white p-12 text-center">
             <p className="font-serif text-xl text-stone-800">
-              No dispatches match your current filters.
+              {showSavedOnly
+                ? 'No saved news yet. Bookmark any story to keep it here.'
+                : 'No dispatches match your current filters.'}
             </p>
             <button
               type="button"
               onClick={() => {
+                setShowSavedOnly(false);
                 setCountry('All');
                 setCategory('All');
                 setSearch('');
@@ -378,7 +431,7 @@ export default function NewsDashboard({
               }}
               className="mt-4 rounded-full bg-stone-900 px-4 py-2 text-xs font-medium text-white hover:bg-stone-800 cursor-pointer"
             >
-              Reset filters
+              {showSavedOnly ? 'Back to Live Feed' : 'Reset filters'}
             </button>
           </div>
         ) : (
@@ -438,7 +491,7 @@ export default function NewsDashboard({
                       )}
                     </div>
 
-                    <footer className="mt-6 flex items-center justify-between gap-3 border-t border-stone-100 pt-4 text-xs text-stone-500">
+                    <footer className="mt-6 flex items-center justify-between gap-2 border-t border-stone-100 pt-4 text-xs text-stone-500">
                       <div className="flex items-center gap-1.5 min-w-0">
                         {leadStory.officialSource && (
                           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
@@ -455,7 +508,24 @@ export default function NewsDashboard({
                         </time>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleSave(leadStory)}
+                          aria-label={savedIds.has(leadStory.id) ? 'Unsave news' : 'Save news'}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
+                            savedIds.has(leadStory.id)
+                              ? 'border-stone-900 bg-stone-900 text-white'
+                              : 'border-stone-200 text-stone-700 hover:bg-stone-100'
+                          }`}
+                        >
+                          <Bookmark
+                            className={`h-3 w-3 ${
+                              savedIds.has(leadStory.id) ? 'fill-white' : ''
+                            }`}
+                          />
+                          <span>{savedIds.has(leadStory.id) ? 'Saved' : 'Save'}</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleCopyBrief(leadStory)}
@@ -491,108 +561,126 @@ export default function NewsDashboard({
 
             {/* Editorial News Grid */}
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {gridStories.map((item) => (
-                <article
-                  key={item.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition hover:border-stone-300 hover:shadow-sm"
-                >
-                  <a
-                    href={item.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="relative block aspect-video overflow-hidden bg-stone-100"
+              {gridStories.map((item) => {
+                const isSaved = savedIds.has(item.id);
+                return (
+                  <article
+                    key={item.id}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition hover:border-stone-300 hover:shadow-sm"
                   >
-                    <ArticleImage
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                    />
-                    {item.urgency !== 'Normal' && (
-                      <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-stone-900 shadow-2xs backdrop-blur-xs">
-                        {item.urgency}
-                      </span>
-                    )}
-                  </a>
-
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium">
-                        <span className="uppercase tracking-wider text-stone-900">
-                          {item.country}
+                    <a
+                      href={item.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative block aspect-video overflow-hidden bg-stone-100"
+                    >
+                      <ArticleImage
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                      />
+                      {item.urgency !== 'Normal' && (
+                        <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-stone-900 shadow-2xs backdrop-blur-xs">
+                          {item.urgency}
                         </span>
-                        <span className="text-stone-300">/</span>
-                        <span className="truncate text-stone-500">
-                          {item.category}
-                        </span>
-                      </div>
-
-                      <h3 className="font-serif text-xl font-medium leading-snug text-stone-900">
-                        <a
-                          href={item.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-stone-600 transition-colors"
-                        >
-                          {item.title}
-                        </a>
-                      </h3>
-
-                      <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-stone-600">
-                        {item.counselorBrief}
-                      </p>
-
-                      {item.actionNote && (
-                        <p className="mt-3 border-l-2 border-stone-300 pl-2.5 text-xs font-medium text-stone-700">
-                          {item.actionNote}
-                        </p>
                       )}
-                    </div>
+                    </a>
 
-                    <footer className="mt-5 flex items-center justify-between gap-2 border-t border-stone-100 pt-3.5 text-xs text-stone-500">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        {item.officialSource && (
-                          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <div className="flex flex-1 flex-col justify-between p-5">
+                      <div>
+                        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium">
+                          <span className="uppercase tracking-wider text-stone-900">
+                            {item.country}
+                          </span>
+                          <span className="text-stone-300">/</span>
+                          <span className="truncate text-stone-500">
+                            {item.category}
+                          </span>
+                        </div>
+
+                        <h3 className="font-serif text-xl font-medium leading-snug text-stone-900">
+                          <a
+                            href={item.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-stone-600 transition-colors"
+                          >
+                            {item.title}
+                          </a>
+                        </h3>
+
+                        <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-stone-600">
+                          {item.counselorBrief}
+                        </p>
+
+                        {item.actionNote && (
+                          <p className="mt-3 border-l-2 border-stone-300 pl-2.5 text-xs font-medium text-stone-700">
+                            {item.actionNote}
+                          </p>
                         )}
-                        <span className="truncate font-medium text-stone-700">
-                          {item.sourceName}
-                        </span>
-                        <span className="text-stone-300">•</span>
-                        <time
-                          dateTime={item.publishedAt}
-                          className="shrink-0 font-mono text-[11px]"
-                        >
-                          {formatRelativeTime(item.publishedAt, nowMs)}
-                        </time>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleCopyBrief(item)}
-                          aria-label="Copy brief"
-                          className="rounded-full border border-stone-200 p-1.5 text-stone-600 hover:bg-stone-100 cursor-pointer"
-                          title="Copy brief & source"
-                        >
-                          {copiedId === item.id ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-600" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
+                      <footer className="mt-5 flex items-center justify-between gap-2 border-t border-stone-100 pt-3.5 text-xs text-stone-500">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {item.officialSource && (
+                            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                           )}
-                        </button>
-                        <a
-                          href={item.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full bg-stone-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-stone-800"
-                        >
-                          <span>Source</span>
-                          <ArrowUpRight className="h-3 w-3" />
-                        </a>
-                      </div>
-                    </footer>
-                  </div>
-                </article>
-              ))}
+                          <span className="truncate font-medium text-stone-700">
+                            {item.sourceName}
+                          </span>
+                          <span className="text-stone-300">•</span>
+                          <time
+                            dateTime={item.publishedAt}
+                            className="shrink-0 font-mono text-[11px]"
+                          >
+                            {formatRelativeTime(item.publishedAt, nowMs)}
+                          </time>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => toggleSave(item)}
+                            aria-label={isSaved ? 'Unsave news' : 'Save news'}
+                            className={`rounded-full border p-1.5 transition cursor-pointer ${
+                              isSaved
+                                ? 'border-stone-900 bg-stone-900 text-white'
+                                : 'border-stone-200 text-stone-600 hover:bg-stone-100'
+                            }`}
+                            title={isSaved ? 'Remove from Saved' : 'Save news for later'}
+                          >
+                            <Bookmark
+                              className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`}
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyBrief(item)}
+                            aria-label="Copy brief"
+                            className="rounded-full border border-stone-200 p-1.5 text-stone-600 hover:bg-stone-100 cursor-pointer"
+                            title="Copy brief & source"
+                          >
+                            {copiedId === item.id ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <a
+                            href={item.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full bg-stone-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-stone-800"
+                          >
+                            <span>Source</span>
+                            <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        </div>
+                      </footer>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         )}
